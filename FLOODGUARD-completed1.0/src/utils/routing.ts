@@ -1,0 +1,9 @@
+import type {Hazard,NodePoint,Road,RouteResult,Shelter} from '../types.js';
+export function dijkstra(nodes:NodePoint[],roads:Road[],start:string,goal:string,hazards:Hazard[]):RouteResult|null{
+ const distance=new Map(nodes.map(n=>[n.id,Infinity]));const previous=new Map<string,{node:string;road:string}>();const remaining=new Set(nodes.map(n=>n.id));distance.set(start,0);
+ const blocked=new Set(roads.filter(r=>r.blocked).map(r=>r.id));for(const h of hazards)if(h.status==='Verified'&&h.severity==='High')blocked.add(h.edgeId);
+ const risk=new Map<string,number>();for(const h of hazards)if(h.status==='Verified')risk.set(h.edgeId,h.severity==='High'?5:h.severity==='Medium'?2:1.25);
+ while(remaining.size){let at:string|undefined,min=Infinity;for(const id of remaining){const d=distance.get(id)!;if(d<min){min=d;at=id}}if(!at||!Number.isFinite(min))break;if(at===goal)break;remaining.delete(at);for(const r of roads){if(blocked.has(r.id)||r.blocked)continue;const next=r.from===at?r.to:r.to===at?r.from:null;if(!next||!remaining.has(next))continue;const nextCost=min+r.distance*(risk.get(r.id)??1);if(nextCost<distance.get(next)!){distance.set(next,nextCost);previous.set(next,{node:at,road:r.id})}}}
+ if(!Number.isFinite(distance.get(goal)))return null;const path=[goal],roadIds:string[]=[];let cur=goal;while(cur!==start){const p=previous.get(cur);if(!p)return null;path.unshift(p.node);roadIds.unshift(p.road);cur=p.node}return{nodes:path,roadIds,distance:roads.filter(r=>roadIds.includes(r.id)).reduce((sum,r)=>sum+r.distance,0),cost:distance.get(goal)!}
+}
+export function shelterOptions(nodes:NodePoint[],roads:Road[],start:string,shelters:Shelter[],hazards:Hazard[]){return shelters.filter(s=>s.status==='Open'&&s.capacity>s.occupied).map(s=>({shelter:s,route:dijkstra(nodes,roads,start,s.nodeId,hazards)})).filter((x):x is {shelter:Shelter;route:RouteResult}=>!!x.route).sort((a,b)=>a.route.cost-b.route.cost)}

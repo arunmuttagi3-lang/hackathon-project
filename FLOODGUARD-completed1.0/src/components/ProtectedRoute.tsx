@@ -1,0 +1,2 @@
+import{Navigate,Outlet}from'react-router-dom';import{useAuth,dashboardFor}from'../context/AuthContext.js';import type{Role}from'../types.js';
+export function ProtectedRoute({roles}:{roles:Role[]}){const{user,loading}=useAuth();if(loading)return <div className="loading-screen"><span className="spinner"/>Loading your response workspace…</div>;if(!user)return <Navigate to="/login" replace/>;if(!roles.includes(user.role))return <Navigate to={dashboardFor(user.role)} replace/>;return <Outlet/>}
